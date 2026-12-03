@@ -8,3 +8,8 @@
       ansible.builtin.include_tasks: tasks/find_primary.yml
     - name: Mint if missing, from another site, or under 4h
       ansible.builtin.include_tasks: tasks/dr_token.yml
+    # The ticker's secret-id lives 24h; without this, a lab left off for a day
+    # comes back with a ticker that cannot log in (make doctor promises make up
+    # re-issues it). Issued only when missing, unknown or under 12h left.
+    - name: The ticker's credential
+      ansible.builtin.include_tasks: tasks/ticker_secret.yml
