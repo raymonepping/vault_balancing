@@ -104,7 +104,11 @@
 .tl__said { color: var(--vg-text-secondary); overflow-wrap: anywhere; }
 .tl__http { font-variant-numeric: tabular-nums; text-align: right; color: var(--vg-text-secondary); }
 .drill-picker { display: flex; flex-wrap: wrap; gap: 8px; }
-.drill-picker button[aria-pressed="true"] { background: var(--vg-ink); color: var(--vg-bg-surface); }
+/* Selected drill: ink, like a primary button. It must also beat
+   .secondary-button:hover, which turned it near-white under the pointer while
+   the text stayed translucent white: an invisible label right after a click. */
+.drill-picker button[aria-pressed="true"] { background: var(--vg-ink); color: #fff; }
+.drill-picker button[aria-pressed="true"]:hover:not(:disabled) { background: var(--vg-ink-hover); }
 
 /* ── Report ────────────────────────────────────────────────────────────── */
 /* Sentence case headers: no all-caps labels (DESIGN.md). */
