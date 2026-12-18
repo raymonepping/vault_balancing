@@ -2,9 +2,10 @@
 # scripts/up.sh (make up): the daily start after the Mac slept or rebooted.
 # Clock, every site (its seal Vault started AND unsealed before its nodes,
 # gotcha 20; quorum per site), the declared structure Vault forgets on a
-# restart (tf platform: the paths filters for ids not issued yet), the front door (fence list honoured), the app,
-# and a fresh DR operations token when less than 4h is left (D9: batch tokens
-# cannot be renewed). A half-finished drill is state, not something to paper
+# restart (tf platform: the paths filters for ids not issued yet), the front
+# door (fence list honoured), a fresh DR operations token when less than 4h is
+# left (D9: batch tokens cannot be renewed) and the ticker's credential, then
+# the app. A half-finished drill is state, not something to paper
 # over: a site the open drill killed is not started, and the targets that
 # finish the job are printed. Volumes are never touched.
 set -euo pipefail
@@ -44,6 +45,11 @@ fi
 step frontdoor "HAProxy answers; fenced: $(cat "$BUILD_DIR/frontdoor/fenced.json" 2>/dev/null || echo '[]')"
 ./scripts/identity-up.sh >"$BUILD_DIR/logs/up-identity.log" 2>&1 || die "up: identity did not come up (.build/logs/up-identity.log)"
 step identity "OpenLDAP and Keycloak (realm balancing)"
+# Before the app: this also re-issues the ticker's 24h secret-id. Started on an
+# expired one, the ticker agent fails, trips the 30s AppRole lockout and comes
+# up half a minute late.
+./scripts/ansible.sh dr-token >"$BUILD_DIR/logs/up-dr-token.log" 2>&1 || die "up: no DR operations token (.build/logs/up-dr-token.log)"
+step dr-token "$(grep -o 'DR operations token: [^"]*' "$BUILD_DIR/logs/up-dr-token.log" | tail -1)"
 ./scripts/app-up.sh ticker api web >"$BUILD_DIR/logs/up-app.log" 2>&1 || {
   tail -5 "$BUILD_DIR/logs/up-app.log" >&2
   die "up: the app did not come up (make app-logs)"
@@ -51,6 +57,4 @@ step identity "OpenLDAP and Keycloak (realm balancing)"
 step app "ticker, api and web healthy"
 step runner "$(./scripts/runner.sh up)"
 step audit "$(./scripts/audit-rotate.sh | tail -1 | sed 's/^audit-rotate: //')"
-./scripts/ansible.sh dr-token >"$BUILD_DIR/logs/up-dr-token.log" 2>&1 || die "up: no DR operations token (.build/logs/up-dr-token.log)"
-step dr-token "$(grep -o 'DR operations token: [^"]*' "$BUILD_DIR/logs/up-dr-token.log" | tail -1)"
 echo "up: done. make verify to check, make doctor if something looks wrong, make show-ready before a talk."

@@ -317,7 +317,7 @@ open: ## Print the console, API, front door and Vault addresses
 
 # ── Lifecycle ─────────────────────────────────────────────────────────────────
 
-up: ## (changes state) Daily start: clock-sync, each site (seal unsealed first), front door, app, DR token
+up: ## (changes state) Daily start: clock-sync, each site (seal unsealed first), front door, DR token, app
 	$(call run,up.sh)
 
 down: ## (changes state) Stop the runner, app, identity, front door and every site; containers and volumes are kept
@@ -344,25 +344,28 @@ test-unit: ## Unit tests, no stack needed: sites.js, ticker, api, web
 # Playwright against the live stack; only the two-primaries state is a fixture.
 E2E := cd e2e && npx playwright test
 
-e2e-install: ## (changes state) Install Playwright and Chromium for the UI suite
+e2e-install: e2e/node_modules/.package-lock.json ## (changes state) Install Playwright and Chromium for the UI suite
+
+# npm writes this marker; an emptied or stale node_modules reinstalls from the lockfile.
+e2e/node_modules/.package-lock.json: e2e/package-lock.json
 	@cd e2e && npm ci --no-audit --no-fund && npx playwright install chromium
 
-test-ui: ## Playwright: every UI journey, headless (needs make up)
+test-ui: e2e/node_modules/.package-lock.json ## Playwright: every UI journey, headless (needs make up)
 	@$(E2E) --grep-invert "@shots|@drill"
 
-test-ui-drill: ## (changes state) Playwright: a whole drill (make drill) followed live in the browser
+test-ui-drill: e2e/node_modules/.package-lock.json ## (changes state) Playwright: a whole drill (make drill) followed live in the browser
 	@$(E2E) --grep "@drill the night"
 
-test-ui-drill-clicks: ## (changes state) Playwright: an operator signs in and presses every drill step in the console
+test-ui-drill-clicks: e2e/node_modules/.package-lock.json ## (changes state) Playwright: an operator signs in and presses every drill step in the console
 	@$(E2E) --grep @drill-clicks
 
-test-ui-headed: ## Playwright: every UI journey in a visible browser
+test-ui-headed: e2e/node_modules/.package-lock.json ## Playwright: every UI journey in a visible browser
 	@$(E2E) --grep-invert "@shots|@drill" --headed
 
 test-ui-report: ## Open the last Playwright HTML report
 	@cd e2e && npx playwright show-report
 
-screenshots: ## Playwright: refresh docs/screenshots (desktop + phone)
+screenshots: e2e/node_modules/.package-lock.json ## Playwright: refresh docs/screenshots (desktop + phone)
 	@$(E2E) --grep @shots
 
 # ── Maintenance ───────────────────────────────────────────────────────────────

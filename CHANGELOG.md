@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `make up` re-issues the ticker's secret-id (the `dr-token` step) before it starts the app. Started on an expired one, the ticker agent failed, tripped the 30 s AppRole lockout and wrote nothing for half a minute, so a `make verify` straight after `make up` failed the ticker and Frankfurt lag checks.
+- `make test-ui`, `test-ui-headed`, `test-ui-drill`, `test-ui-drill-clicks` and `screenshots` install `e2e/` dependencies when `node_modules` is missing or older than the lockfile.
+
 ### Added
 
 - Three sites (Amsterdam primary, Frankfurt performance secondary, Dublin DR
